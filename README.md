@@ -21,6 +21,16 @@ Your browser opens automatically at **http://localhost:8420**.
 
 ---
 
+## Getting a Free Gemini API Key
+
+1. Open **https://aistudio.google.com/apikey** and sign in with your Google account.
+2. Click **Create API key** (choose a new or existing Google Cloud project).
+3. Copy the key (`AIza...`) and paste it into the dashboard's **Settings → API Keys & Paths** tab (or `GEMINI_API_KEYS=` in `.env`).
+
+> **Tip:** You can add multiple free keys separated by commas (`key1,key2,key3`) for faster parallel processing.
+
+---
+
 ## Using the Dashboard
 
 1. **Setup tab** — paste your free [Gemini API key(s)](https://aistudio.google.com/apikey) (comma-separated for faster speed) and click **Save Settings**. *(Optional: add a Tavily key for live web search and your Quartz folder path.)*
