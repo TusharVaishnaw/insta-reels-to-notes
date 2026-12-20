@@ -1,0 +1,19 @@
+# Secrets & credentials — NEVER commit these
+.env
+cookies.txt
+cookies_downloader.txt
+*_cookies.txt
+*.pem
+*.crx
+
+# Personal data & generated output
+data/
+notes/
+
+# Local scratch / IDE / Python cache
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.log
+PLUSSSSSSSSSSSSSSSSSSSSSSSSSS.md

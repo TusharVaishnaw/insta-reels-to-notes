@@ -1,0 +1,7 @@
+google-genai
+python-dotenv
+yt-dlp
+gallery-dl
+Pillow
+imageio-ffmpeg
+websocket-client
