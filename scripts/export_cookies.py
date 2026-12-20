@@ -1,8 +1,8 @@
 """Export Instagram cookies from a running Chrome (started with --remote-debugging-port).
 Usage:
-  python export_cookies.py [port]              # writes cookies.txt (default port 9226)
-  python export_cookies.py [port] --secondary  # writes cookies_downloader.txt (safe burner account)
-  python export_cookies.py [port] --out FILE   # writes to custom path
+  python scripts/export_cookies.py [port]              # writes cookies.txt (default port 9226)
+  python scripts/export_cookies.py [port] --secondary  # writes cookies_downloader.txt (safe burner account)
+  python scripts/export_cookies.py [port] --out FILE   # writes to custom path
 Needs: pip install websocket-client
 """
 import json
@@ -10,6 +10,10 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+
+_SRC = str(Path(__file__).resolve().parent.parent / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
 
 from config import COOKIES, DOWNLOAD_COOKIES
 

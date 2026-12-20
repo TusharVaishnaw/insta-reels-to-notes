@@ -1,6 +1,6 @@
 # rbsv1 — Technical Details & Architecture
 
-← Back to **[README.md](./README.md)**
+← Back to **[README.md](../README.md)**
 
 This document explains how `rbsv1` works, how every module fits together, how to customize or run things from the CLI, and how the optional Quartz + Cloudflare Pages deployment (`Notezz`) is structured.
 
@@ -12,12 +12,12 @@ This document explains how `rbsv1` works, how every module fits together, how to
 Instagram Saved Collection
    │  (Chrome extension or reels.json)
    ▼
-pipeline.py (http://localhost:8420 + dashboard.html)
-   ├── capture.py     ── yt-dlp (videos → 2 frames) / gallery-dl fallback (photos & carousels → all slides)
-   ├── extract.py     ── Gemini multimodal extraction (video file upload or ordered JPEG parts)
-   ├── consolidate.py ── Parallel chunked Gemini merge per collection (data/knowledge/*.json)
-   ├── notes.py       ── Non-destructive merge by Instagram URL into notes/<collection>/<category>.md
-   └── rag.py         ── Gemini embeddings (gemini-embedding-001, 768 dims) → data/rag_index.json
+pipeline.py (http://localhost:8420 + web/dashboard.html)
+   ├── src/capture.py     ── yt-dlp (videos → 2 frames) / gallery-dl fallback (photos & carousels → all slides)
+   ├── src/extract.py     ── Gemini multimodal extraction (video file upload or ordered JPEG parts)
+   ├── src/consolidate.py ── Parallel chunked Gemini merge per collection (data/knowledge/*.json)
+   ├── src/notes.py       ── Non-destructive merge by Instagram URL into notes/<collection>/<category>.md
+   └── src/rag.py         ── Gemini embeddings (gemini-embedding-001, 768 dims) → data/rag_index.json
                                 │
                                 ▼
                     Optional Web Publishing (Quartz)
@@ -33,20 +33,22 @@ pipeline.py (http://localhost:8420 + dashboard.html)
 | File / Folder | Purpose |
 |---|---|
 | `pipeline.py` | Single entrypoint, HTTP server, dashboard API, background pipeline & deploy runner |
-| `dashboard.html` | Full frontend control center (Run, Ask AI, Settings — Liquid Glass theme matching Notezz) |
-| `config.py` | Paths, `.env` loader/updater, `active_cookies()` secondary-account resolver |
-| `state.py` | Thread-safe SQLite state tracker (`data/state.db`) with statuses `pending → captured → extracted → consolidated \| failed` |
-| `capture.py` | Sequential paced downloader with IG login/rate-limit wall detection & `gallery-dl` photo/carousel fallback |
-| `extract.py` | Multi-key Gemini worker pool; handles both `video.mp4` and multi-image `images/img*.jpg` posts |
-| `consolidate.py` | Parallel chunked consolidation and pairwise fold across Gemini keys |
-| `notes.py` | Merges topics into Obsidian Markdown by Instagram source URL, copies assets, renders images in rows of 2 (`\|340`) |
-| `gemini.py` | Lazy-loading Gemini API key pool with per-key rate throttling and exponential backoff |
-| `rag.py` | Chunks notes by `## ` heading, embeds with `gemini-embedding-001`, saves `data/rag_index.json`, CLI `build`/`search`/`ask` |
-| `export_cookies.py` | Exports Instagram cookies from Chrome DevTools port (`--secondary` writes `cookies_downloader.txt`) |
-| `tools.py` | CLI helper for `status`, `failed`, `retry`, `keys`, `reset --yes` |
-| `schema.py` | Single JSON schema & prompts shared across extract, consolidate, and fold |
+| `web/dashboard.html` | Full frontend control center (Run, Ask AI, Settings — Liquid Glass theme matching Notezz) |
+| `src/config.py` | Paths (`ROOT` = repo root), `.env` loader/updater, `active_cookies()` secondary-account resolver |
+| `src/state.py` | Thread-safe SQLite state tracker (`data/state.db`) with statuses `pending → captured → extracted → consolidated \| failed` |
+| `src/capture.py` | Sequential paced downloader with IG login/rate-limit wall detection & `gallery-dl` photo/carousel fallback |
+| `src/extract.py` | Multi-key Gemini worker pool; handles both `video.mp4` and multi-image `images/img*.jpg` posts |
+| `src/consolidate.py` | Parallel chunked consolidation and pairwise fold across Gemini keys |
+| `src/notes.py` | Merges topics into Obsidian Markdown by Instagram source URL, copies assets, renders images in rows of 2 (`\|340`) |
+| `src/gemini.py` | Lazy-loading Gemini API key pool with per-key rate throttling and exponential backoff |
+| `src/rag.py` | Chunks notes by `## ` heading, embeds with `gemini-embedding-001`, saves `data/rag_index.json`, CLI `build`/`search`/`ask` |
+| `src/schema.py` | Single JSON schema & prompts shared across extract, consolidate, and fold |
+| `scripts/export_cookies.py` | Exports Instagram cookies from Chrome DevTools port (`--secondary` writes `cookies_downloader.txt`) |
+| `scripts/tools.py` | CLI helper for `status`, `failed`, `retry`, `keys`, `reset --yes` |
+| `scripts/test_keys.py` | Tests every Gemini key in `.env` in parallel |
 | `extension/` | Unpacked Chrome extension (served directly as `/extension.zip` from the dashboard) |
 | `notezz-ui/` | Redistributable UI + Auth + RAG Cloudflare Pages Functions pack (no Quartz source redistributed) |
+| `docs/DETAILS.md` | This document |
 
 ---
 
@@ -72,7 +74,7 @@ Batch downloading with your primary Instagram session risks rate-limits or bans.
 - When `cookies_downloader.txt` exists, cookies sent by the Chrome extension to `/start` are **ignored** so your main account never overwrites the downloader account.
 - Upload `cookies_downloader.txt` in the dashboard's **Settings → 2nd Instagram Account** section, or run:
   ```powershell
-  python export_cookies.py 9226 --secondary
+  python scripts/export_cookies.py 9226 --secondary
   ```
 
 ---
@@ -90,7 +92,7 @@ Batch downloading with your primary Instagram session risks rate-limits or bans.
 
 - **Embedding model:** `gemini-embedding-001` (`output_dimensionality=768`, L2-normalized floats rounded to 5 decimals — ~2.8 MB for 370 chunks).
 - **Generation model:** `gemini-3.5-flash-lite` (configurable via `GEMINI_MODEL`).
-- **Local dashboard & CLI:** `POST /api/rag` and `python rag.py ask "..."`.
+- **Local dashboard & CLI:** `POST /api/rag` and `python src/rag.py ask "..."`.
 - **Cloudflare Pages (`notezz-ui/functions/api/rag.js`):**
   - Caches `/static/rag_index.json` in Worker isolate memory.
   - Uses **hybrid retrieval** (cosine similarity + keyword boost on titles/content, top-8 chunks).
@@ -137,7 +139,7 @@ See `.env.example`:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/` | Serves `dashboard.html` |
+| `GET` | `/` | Serves `web/dashboard.html` |
 | `GET` | `/status`, `/meta`, `/latest` | Pipeline progress, account/DB/RAG metadata, extension delta-sync |
 | `GET` | `/failed` | Lists failed reels from `state.db` |
 | `POST` | `/start` | Starts pipeline with uploaded `reels.json` |
@@ -157,15 +159,17 @@ See `.env.example`:
 ## 10. Troubleshooting & CLI Reference
 
 ```powershell
-python pipeline.py              # start web UI at http://localhost:8420
-python pipeline.py reels.json   # headless mode
-python tools.py status          # DB counts by status
-python tools.py failed          # inspect failed URLs and error messages
-python tools.py retry           # reset failed reels
-python tools.py keys            # test all Gemini keys
-python rag.py build             # rebuild RAG index
-python rag.py search "query"    # semantic search only (no LLM call)
-python rag.py ask "question"    # RAG answer with inline citations
+python pipeline.py                    # start web UI at http://localhost:8420
+python pipeline.py reels.json         # headless mode
+python scripts/tools.py status        # DB counts by status
+python scripts/tools.py failed        # inspect failed URLs and error messages
+python scripts/tools.py retry         # reset failed reels
+python scripts/tools.py keys          # test all Gemini keys
+python scripts/test_keys.py           # parallel key check
+python scripts/export_cookies.py 9226 --secondary
+python src/rag.py build               # rebuild RAG index
+python src/rag.py search "query"      # semantic search only (no LLM call)
+python src/rag.py ask "question"      # RAG answer with inline citations
 ```
 
 - **Deleted a note locally but it still shows on Quartz?** Delete the matching `.md` file from `<QUARTZ_DIR>/content/` before clicking **Run Update & Deploy**.

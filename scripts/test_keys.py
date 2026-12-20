@@ -1,6 +1,11 @@
-"""python test_keys.py  -> tests every key in GEMINI_API_KEYS (.env) in parallel."""
+"""python scripts/test_keys.py  -> tests every key in GEMINI_API_KEYS (.env) in parallel."""
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+_SRC = str(Path(__file__).resolve().parent.parent / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
 
 from google import genai
 

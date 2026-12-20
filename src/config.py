@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 DATA = ROOT / "data"
@@ -11,6 +11,8 @@ REELS = DATA / "reels"
 KNOWLEDGE = DATA / "knowledge"
 NOTES = ROOT / "notes"
 DB = DATA / "state.db"
+WEB_DIR = ROOT / "web"
+DASHBOARD = WEB_DIR / "dashboard.html"
 EXTENSION_DIR = ROOT / "extension"
 NOTEZZ_UI = ROOT / "notezz-ui"
 ENV_FILE = ROOT / ".env"

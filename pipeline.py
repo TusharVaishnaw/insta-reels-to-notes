@@ -21,6 +21,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs
 
+_SRC = str(Path(__file__).resolve().parent / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
+
 import capture
 import config
 import consolidate
@@ -30,7 +34,7 @@ import notes
 import rag
 import state
 from config import (
-    CHUNK, COOKIES, DATA, DOWNLOAD_COOKIES, EXTENSION_DIR, MIN_INTERVAL,
+    CHUNK, COOKIES, DASHBOARD, DATA, DOWNLOAD_COOKIES, EXTENSION_DIR, MIN_INTERVAL,
     NOTES, NOTEZZ_UI, ROOT, active_cookies, update_env,
 )
 
@@ -371,7 +375,7 @@ def run_pipeline(path: str):
         c = state.counts()
         bits = []
         if c.get("failed"):
-            bits.append(f"{c['failed']} failed (python tools.py failed / retry)")
+            bits.append(f"{c['failed']} failed (python scripts/tools.py failed / retry)")
         if c.get("pending"):
             bits.append(f"{c['pending']} still pending (IG wall? re-run later)")
         P.finish("done", note="; ".join(bits) or None)
@@ -417,7 +421,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, _, qs = self.path.partition("?")
         if path in ("/", "/dashboard.html"):
-            body = (ROOT / "dashboard.html").read_bytes()
+            body = DASHBOARD.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))

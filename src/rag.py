@@ -1,9 +1,9 @@
 """Gemini RAG over notes/<collection>/*.md (chunked by topic section).
 
 Usage:
-  python rag.py build                 # embed all notes -> data/rag_index.json
-  python rag.py search "your query"   # top-k matching notes (no LLM call)
-  python rag.py ask "your question"   # semantic search + Gemini answer with sources
+  python src/rag.py build                 # embed all notes -> data/rag_index.json
+  python src/rag.py search "your query"   # top-k matching notes (no LLM call)
+  python src/rag.py ask "your question"   # semantic search + Gemini answer with sources
 """
 import json
 import math
@@ -133,7 +133,7 @@ def build():
 
 def _load_index() -> dict:
     if not INDEX_PATH.exists():
-        raise FileNotFoundError(f"{INDEX_PATH} not found. Run: python rag.py build")
+        raise FileNotFoundError(f"{INDEX_PATH} not found. Run: python src/rag.py build")
     return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
 
 
@@ -172,14 +172,14 @@ def main():
     elif cmd == "search":
         q = " ".join(sys.argv[2:]).strip()
         if not q:
-            print('Usage: python rag.py search "your query"')
+            print('Usage: python src/rag.py search "your query"')
             return
         for score, c in search(q):
             print(f"{score:.3f}  [{c['collection']}] {c['title']}  ({c['file']})")
     elif cmd == "ask":
         q = " ".join(sys.argv[2:]).strip()
         if not q:
-            print('Usage: python rag.py ask "your question"')
+            print('Usage: python src/rag.py ask "your question"')
             return
         answer, hits = ask(q)
         print("\n" + answer + "\n")

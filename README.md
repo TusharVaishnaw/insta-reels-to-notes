@@ -2,7 +2,7 @@
 
 Turn your saved Instagram **reels, photos, and carousels** into organized Markdown notes with screenshots, an **AI Q&A assistant (RAG)**, and an optional password-protected website (**Quartz + Cloudflare Pages**).
 
-> Want to know how everything works under the hood, every API/file, and troubleshooting tips? Read **[DETAILS.md](./DETAILS.md)**.
+> Want to know how everything works under the hood, every API/file, and troubleshooting tips? Read **[docs/DETAILS.md](./docs/DETAILS.md)**.
 
 ---
 
@@ -55,4 +55,18 @@ Your browser opens automatically at **http://localhost:8420**.
 
 ---
 
-For architecture, file map, CLI commands, and troubleshooting, see **[DETAILS.md](./DETAILS.md)**.
+## Project Structure
+
+```text
+pipeline.py      # Single entrypoint (starts dashboard at localhost:8420)
+src/             # Core backend modules (capture, extract, consolidate, notes, rag)
+web/             # Local dashboard frontend (dashboard.html)
+extension/       # Unpacked Chrome extension (also downloadable as .zip from UI)
+scripts/         # Optional CLI helpers (tools.py, export_cookies.py, test_keys.py)
+notezz-ui/       # Drop-in Quartz UI + Auth + RAG pack (no Quartz source bundled)
+docs/            # Technical guide (DETAILS.md)
+```
+
+---
+
+For architecture, file map, CLI commands, and troubleshooting, see **[docs/DETAILS.md](./docs/DETAILS.md)**.

@@ -1,6 +1,11 @@
-"""python tools.py status | failed | retry | keys | reset --yes"""
+"""python scripts/tools.py status | failed | retry | keys | reset --yes"""
 import shutil
 import sys
+from pathlib import Path
+
+_SRC = str(Path(__file__).resolve().parent.parent / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
 
 import state
 from config import REELS, KNOWLEDGE, NOTES
