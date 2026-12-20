@@ -369,6 +369,13 @@
         </div>
         <div class="msg" id="applyUiMsg" style="margin-bottom:14px"></div>
 
+        <p class="muted"><strong>Cloudflare Secrets</strong> &mdash; push your site password plus configured Gemini/Tavily keys to Cloudflare Pages (no CLI commands needed).</p>
+        <div class="row" style="margin-bottom:6px">
+          <input type="password" class="grow" id="cfPassword" placeholder="Site password (NOTEZZ_PASSWORD, optional if unchanged)" />
+          <button class="btn ghost" id="pushSecretsBtn" type="button">Push Secrets</button>
+        </div>
+        <div class="msg" id="secretsMsg" style="margin-bottom:14px"></div>
+
         <p class="muted"><strong>Update &amp; Deploy</strong> &mdash; rebuild RAG, sync notes to Quartz, build, and optionally deploy to Cloudflare Pages.</p>
         <div class="row" style="margin-bottom:12px">
           <label class="chk"><input type="checkbox" id="optRag" checked /> Rebuild RAG</label>
@@ -531,6 +538,33 @@ $('applyUiBtn').onclick = async () => {
   const data = await res.json();
   $('applyUiMsg').textContent = res.ok ? `Installed Notezz UI into ${data.target}` : ('Error: ' + (data.error || 'failed'));
   $('applyUiMsg').className = res.ok ? 'msg ok' : 'msg err';
+};
+
+// Push Cloudflare secrets (password + configured Gemini/Tavily keys)
+$('pushSecretsBtn').onclick = async () => {
+  $('pushSecretsBtn').disabled = true;
+  $('secretsMsg').textContent = 'Pushing secrets to Cloudflare…';
+  $('secretsMsg').className = 'msg';
+  try {
+    const res = await fetch('/cf/secrets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notezz_password: $('cfPassword').value, cf_project: $('setCfProject').value }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      $('cfPassword').value = '';
+      $('secretsMsg').textContent = `Pushed to ${data.project}: ${data.pushed.join(', ')}`;
+      $('secretsMsg').className = 'msg ok';
+    } else {
+      $('secretsMsg').textContent = 'Error: ' + (data.error || 'failed');
+      $('secretsMsg').className = 'msg err';
+    }
+  } catch (err) {
+    $('secretsMsg').textContent = 'Error: ' + err.message;
+    $('secretsMsg').className = 'msg err';
+  }
+  $('pushSecretsBtn').disabled = false;
 };
 
 let syncTimer = null;

@@ -6,13 +6,26 @@ Turn your saved Instagram **reels, photos, and carousels** into organized Markdo
 
 ---
 
+## Features
+
+- **Videos, photos & carousels** — extracts full notes from reels and downloads every slide of photo/carousel posts.
+- **Obsidian-ready Markdown** — clean notes grouped by folder/category with side-by-side screenshots.
+- **Secondary IG account support** — use a backup account for batch downloads to protect your main account.
+- **Never loses old notes** — merges new posts cleanly instead of overwriting existing files.
+- **Ask AI (RAG)** — chat with all your saved notes using free Gemini keys, with clickable source links.
+- **Optional live web search** — combine your notes with Tavily web results when a post leaves out details.
+- **One-click web dashboard** — upload, retry failed posts, download the extension, push Cloudflare secrets, and deploy from your browser.
+- **Private Notezz website** — optional password-only Quartz site with Liquid Glass UI and built-in Ask AI drawer.
+
+---
+
 ## Quick Start
 
 You only ever need to run **one** command — everything else happens in your browser.
 
 ```powershell
 git clone https://github.com/TusharVaishnaw/insta-reels-to-notes.git
-cd rbsv1
+cd insta-reels-to-notes
 pip install -r requirements.txt
 python pipeline.py
 ```
@@ -25,35 +38,20 @@ Your browser opens automatically at **http://localhost:8420**.
 
 1. Open **https://aistudio.google.com/apikey** and sign in with your Google account.
 2. Click **Create API key** (choose a new or existing Google Cloud project).
-3. Copy the key (`AIza...`) and paste it into the dashboard's **Settings → API Keys & Paths** tab (or `GEMINI_API_KEYS=` in `.env`).
+3. Copy the key (`AIza...`) and paste it into **Settings → API Keys & Paths** (or `GEMINI_API_KEYS=` in `.env`).
 
-> **Tip:** You can add multiple free keys separated by commas (`key1,key2,key3`) for faster parallel processing.
+> **Tip:** Add multiple free keys separated by commas (`key1,key2,key3`) for faster parallel processing.
 
 ---
 
 ## Using the Dashboard
 
-1. **Setup tab** — paste your free [Gemini API key(s)](https://aistudio.google.com/apikey) (comma-separated for faster speed) and click **Save Settings**. *(Optional: add a Tavily key for live web search and your Quartz folder path.)*
-2. **2nd IG Account tab (recommended)** — upload `cookies_downloader.txt` from a secondary Instagram account so batch downloads don't risk your main account.
-3. **Tools / Deploy tab** — click **Download Extension (.zip)**, unzip it, and load it in `chrome://extensions` (*Developer mode → Load unpacked*).
-4. **Pipeline tab** — upload your `reels.json` (or trigger it from the extension) and click **Start**. Notes and side-by-side screenshots are saved in `notes/`.
-5. **Failed tab** — if any reel failed, click **Retry & Run** to retry them immediately.
-6. **Ask AI (RAG) tab** — click **Rebuild Index**, then ask questions across all your saved notes.
-7. **Publish to your own website (optional)** — clone [official Quartz](https://github.com/jackyzha0/quartz), click **Apply Notezz UI** (or **Download UI Pack (.zip)**), then click **Run Update & Deploy**.
-
----
-
-## Publishing Notezz (one-time Cloudflare setup, doable later from UI also)
-
-```powershell
-npx wrangler login
-npx wrangler pages secret put NOTEZZ_PASSWORD --project-name notezz
-npx wrangler pages secret put GEMINI_API_KEYS --project-name notezz
-# optional live web search:
-npx wrangler pages secret put TAVILY_API_KEY --project-name notezz
-```
-
-After that, updating your live site is a single click on **Run Update & Deploy** in the dashboard.
+- **Run** — upload your `reels.json` (or push from the extension) and click **Start**. Any failed reels appear here with a one-click **Retry & Run** button.
+- **Ask AI** — click **Rebuild Index**, then ask questions across all your saved notes.
+- **Settings** —
+  - **2nd Instagram Account:** upload `cookies_downloader.txt` from a secondary account for safe downloads.
+  - **Extension & Notezz Deploy:** download the Chrome extension (`.zip`), apply the Notezz UI pack to your [Quartz](https://github.com/jackyzha0/quartz) folder, push Cloudflare secrets (`NOTEZZ_PASSWORD` + API keys), and run **Update & Deploy** in one click.
+  - **API Keys & Paths:** manage your Gemini keys, optional Tavily key, Quartz path, and Cloudflare project name.
 
 ---
 

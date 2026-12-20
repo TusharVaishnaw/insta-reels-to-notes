@@ -554,6 +554,42 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True, "target": str(dst_fn)})
             return
 
+        if self.path == "/cf/secrets":
+            try:
+                data = json.loads(body.decode("utf-8")) if body else {}
+            except Exception:
+                self._json({"error": "invalid json"}, 400)
+                return
+            pw = str(data.get("notezz_password") or "").strip()
+            proj = (str(data.get("cf_project") or "").strip() or config.CF_PROJECT or "notezz")
+            qdir = config.QUARTZ_DIR if config.QUARTZ_DIR.is_dir() else ROOT
+            npx = "npx.cmd" if sys.platform == "win32" else "npx"
+            to_put = {}
+            if pw:
+                to_put["NOTEZZ_PASSWORD"] = pw
+            if config.KEYS:
+                to_put["GEMINI_API_KEYS"] = ",".join(config.KEYS)
+            if config.TAVILY_API_KEY:
+                to_put["TAVILY_API_KEY"] = config.TAVILY_API_KEY
+            if not to_put:
+                self._json({"error": "Nothing to push (enter a site password or configure API keys first)."}, 400)
+                return
+            pushed, failed = [], []
+            for k, v in to_put.items():
+                p = subprocess.run(
+                    [npx, "--yes", "wrangler", "pages", "secret", "put", k, "--project-name", proj],
+                    cwd=str(qdir), input=v, text=True, capture_output=True, check=False,
+                )
+                if p.returncode == 0:
+                    pushed.append(k)
+                else:
+                    failed.append(f"{k}: {(p.stderr or p.stdout or '')[-140:].strip()}")
+            if failed:
+                self._json({"error": "; ".join(failed), "pushed": pushed}, 502)
+                return
+            self._json({"ok": True, "pushed": pushed, "project": proj})
+            return
+
         if self.path == "/sync/deploy":
             if _sync_state["running"]:
                 self._json({"error": "Sync/deploy already running"}, 409)
