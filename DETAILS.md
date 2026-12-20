@@ -33,7 +33,7 @@ pipeline.py (http://localhost:8420 + dashboard.html)
 | File / Folder | Purpose |
 |---|---|
 | `pipeline.py` | Single entrypoint, HTTP server, dashboard API, background pipeline & deploy runner |
-| `dashboard.html` | Full frontend control center (Pipeline, 2nd IG Account, Failed, Ask AI, Tools/Deploy, Setup) |
+| `dashboard.html` | Full frontend control center (Run, Ask AI, Settings — Liquid Glass theme matching Notezz) |
 | `config.py` | Paths, `.env` loader/updater, `active_cookies()` secondary-account resolver |
 | `state.py` | Thread-safe SQLite state tracker (`data/state.db`) with statuses `pending → captured → extracted → consolidated \| failed` |
 | `capture.py` | Sequential paced downloader with IG login/rate-limit wall detection & `gallery-dl` photo/carousel fallback |
@@ -70,7 +70,7 @@ Batch downloading with your primary Instagram session risks rate-limits or bans.
 
 - `cookies_downloader.txt` (secondary account) always takes priority over `cookies.txt` (primary account) via `config.active_cookies()`.
 - When `cookies_downloader.txt` exists, cookies sent by the Chrome extension to `/start` are **ignored** so your main account never overwrites the downloader account.
-- Upload `cookies_downloader.txt` in the dashboard's **2nd IG Account** tab, or run:
+- Upload `cookies_downloader.txt` in the dashboard's **Settings → 2nd Instagram Account** section, or run:
   ```powershell
   python export_cookies.py 9226 --secondary
   ```
@@ -103,7 +103,7 @@ Batch downloading with your primary Instagram session risks rate-limits or bans.
 Quartz is **not** copied or redistributed in this repository. To publish your notes:
 
 1. Clone the official repo: https://github.com/jackyzha0/quartz
-2. Click **Apply Notezz UI** in `http://localhost:8420` → **Tools / Deploy** (or download `/notezz-ui.zip` and copy `functions/` into your Quartz root).
+2. Click **Apply Notezz UI** in `http://localhost:8420` → **Settings → Extension & Notezz Deploy** (or download `/notezz-ui.zip` and copy `functions/` into your Quartz root).
 3. What `notezz-ui/functions/` provides:
    - `_middleware.js`: password-only auth (`NOTEZZ_PASSWORD`, HMAC-SHA256 signed `HttpOnly; Secure; SameSite=Lax` cookie, 30-day TTL, CSRF check), account menu popover protecting `Log out`, Liquid Glass floating **Ask AI** drawer (`Esc` & click-outside close), Toggle Squash switch, rendered Markdown with `[1]`/`[W1]` citation pills, dark-mode View Transition wipe, text decode micro-interactions, copy checkmark draw, number odometer, toast stack, compact card-based folder pages with horizontal tag pills, and click-folder-name-to-collapse.
    - `api/rag.js`: authenticated `POST /api/rag` endpoint with hybrid search + optional Tavily grounding.
@@ -148,6 +148,7 @@ See `.env.example`:
 | `GET` | `/extension.zip` | Live ZIP download of `extension/` |
 | `GET` | `/notezz-ui.zip` | Live ZIP download of `notezz-ui/` |
 | `POST` | `/quartz/apply-ui` | Installs `notezz-ui/functions/` into `QUARTZ_DIR` |
+| `POST` | `/cf/secrets` | Pushes `NOTEZZ_PASSWORD` + configured API keys to Cloudflare Pages |
 | `POST` / `GET` | `/sync/deploy`, `/sync/status` | One-click RAG rebuild + sync + Quartz build + optional CF deploy |
 | `GET` / `POST` | `/settings` | Masked `.env` status and live config update |
 

@@ -170,7 +170,8 @@ def _run_sync_deploy(deploy: bool, rebuild_rag: bool):
                 _sync_state["url"] = f"https://{proj}.pages.dev"
                 _sync_log(f"    Deployed! {m.group(0)}")
             if d.returncode != 0:
-                raise RuntimeError(f"Wrangler deploy failed: {out[-300:]}")
+                hint = " (Tip: run 'npx wrangler login' once in your terminal if not signed in.)" if "login" in out.lower() or "auth" in out.lower() else ""
+                raise RuntimeError(f"Wrangler deploy failed: {out[-300:]}{hint}")
         else:
             _sync_log("4/4 Skipped Cloudflare deploy (build only).")
 

@@ -16,4 +16,4 @@ Drop-in Liquid Glass UI, password-only login, and hybrid Gemini RAG (+ optional 
    npx wrangler pages deploy public --project-name YOUR_PROJECT --branch main --commit-dirty=true
    ```
 
-Or click **Apply Notezz UI** in the `rbsv1` dashboard (`http://localhost:8420` → **Tools / Deploy** tab) to install this automatically.
+Or click **Apply Notezz UI** in the `rbsv1` dashboard (`http://localhost:8420` → **Settings → Extension & Notezz Deploy**) to install this automatically.
