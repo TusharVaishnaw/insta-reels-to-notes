@@ -55,6 +55,14 @@ Your browser opens automatically at **http://localhost:8420**.
 
 ---
 
+## Viewing Notes Locally (Obsidian — no Quartz needed)
+
+1. Download **Obsidian** (free): **https://obsidian.md/download**
+2. Click **Open folder as vault** → select this repo's `notes/` folder.
+3. Done — folders, links, tags, and side-by-side screenshots work out of the box.
+
+---
+
 ## Project Structure
 
 ```text
