@@ -203,12 +203,58 @@
   .stage-row.error .bar > i { background: var(--err); }
   .stage-row.no-bar .bar { display: none; }
 
-  /* Failed inline panel */
-  .fail-list { max-height: 220px; overflow-y: auto; border-top: 1px solid var(--line-soft); }
-  .fail-item { padding: 10px 20px; border-bottom: 1px solid var(--line-soft); font-size: 12px; }
+  /* Failed inline panel — collapsible + Delete collapse + muted rose text */
+  .fail-head {
+    padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    cursor: pointer; user-select: none;
+  }
+  .fail-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .fail-chev { color: var(--dim); transition: transform .24s cubic-bezier(.22,1,.36,1); display: inline-block; font-size: 12px; }
+  #failedCard.open .fail-chev { transform: rotate(180deg); }
+  .fail-badge {
+    font: 650 11px/1 var(--sans); padding: 3px 8px; border-radius: 999px;
+    background: rgba(248, 113, 113, 0.14); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.28);
+  }
+  .fail-body {
+    max-height: 0; overflow: hidden; opacity: 0;
+    transition: max-height .32s cubic-bezier(.22,1,.36,1), opacity .22s ease;
+  }
+  #failedCard.open .fail-body { max-height: 440px; opacity: 1; border-top: 1px solid var(--line-soft); }
+  .fail-actions { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-bottom: 1px solid var(--line-soft); justify-content: flex-end; flex-wrap: wrap; }
+  .fail-list { max-height: 280px; overflow-y: auto; }
+  .fail-item {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 11px 18px; border-bottom: 1px solid var(--line-soft); font-size: 12px;
+    max-height: 160px; overflow: hidden;
+    transition: max-height .28s cubic-bezier(.22,1,.36,1), opacity .22s ease, padding .28s ease, transform .22s ease;
+  }
   .fail-item:last-child { border-bottom: none; }
+  .fail-item.collapsing { max-height: 0 !important; opacity: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; transform: translateX(12px); border-bottom-color: transparent; }
+  .fail-item-main { min-width: 0; flex: 1; }
   .fail-url { color: var(--accent); text-decoration: none; font-weight: 500; word-break: break-all; }
-  .fail-err { color: var(--err); margin-top: 2px; font-size: 11px; opacity: 0.9; word-break: break-word; }
+  .fail-err { color: rgba(248, 113, 113, 0.78); margin-top: 3px; font-size: 11px; line-height: 1.4; word-break: break-word; }
+  .fail-del {
+    flex: none; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.04); color: var(--dim); cursor: pointer; font-size: 15px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background .16s ease, color .16s ease, border-color .16s ease;
+  }
+  .fail-del:hover { background: rgba(248,113,113,0.16); color: #fca5a5; border-color: rgba(248,113,113,0.35); }
+  /* Hold-to-clear drain-back button */
+  .btn-hold { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .btn-hold .hold-fill { position: absolute; inset: 0; width: 0%; background: rgba(248,113,113,0.38); pointer-events: none; transition: width .16s ease-out; }
+  .btn-hold.holding .hold-fill { width: 100%; transition: width .85s linear; }
+  .btn-hold > span:not(.hold-fill) { position: relative; z-index: 1; }
+  /* Toast stack */
+  #toasts { position: fixed; left: 20px; bottom: 20px; z-index: 9999; display: flex; flex-direction: column-reverse; gap: 8px; pointer-events: none; }
+  .toast {
+    padding: 9px 14px; border-radius: 11px; font-size: 12.5px; font-weight: 500; color: var(--text);
+    background: var(--surface-strong); border: 1px solid var(--line); backdrop-filter: blur(14px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4); animation: toastIn .24s cubic-bezier(.22,1,.36,1);
+    transition: opacity .22s ease, transform .22s ease;
+  }
+  .toast.out { opacity: 0; transform: translateY(8px) scale(0.96); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
   /* Ask AI Chat */
   .rag-box { min-height: 260px; max-height: 440px; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
@@ -340,16 +386,24 @@
       </div>
     </div>
 
-    <!-- Inline Failed Panel (only visible when failed > 0) -->
+    <!-- Inline Failed Panel (minimized by default, persisted in localStorage) -->
     <div class="card hidden" id="failedCard">
-      <div class="pad row between">
-        <div>
-          <strong id="failHeading">Failed Reels</strong>
-          <div class="sub" style="margin:0">Click retry to re-run without re-uploading reels.json.</div>
+      <div class="fail-head" id="failToggle" role="button" aria-expanded="false">
+        <div class="fail-head-left">
+          <strong id="failHeading" style="font-size:13.5px">Failed reels</strong>
+          <span class="fail-badge" id="failBadge">0</span>
         </div>
-        <button class="btn danger" id="retryBtn">Retry &amp; Run</button>
+        <span class="fail-chev" id="failChev">&#9662;</span>
       </div>
-      <div class="fail-list" id="failList"></div>
+      <div class="fail-body">
+        <div class="fail-actions">
+          <button class="btn ghost btn-hold" id="clearFailBtn" type="button" style="padding:7px 14px;font-size:12px">
+            <span class="hold-fill"></span><span>Hold to clear all</span>
+          </button>
+          <button class="btn danger" id="retryBtn" type="button" style="padding:7px 14px;font-size:12px">Retry &amp; Run</button>
+        </div>
+        <div class="fail-list" id="failList"></div>
+      </div>
     </div>
   </div>
 
@@ -461,9 +515,32 @@
   </div>
 </div>
 
+<div id="toasts" aria-live="polite"></div>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stripAnsi = (s) => String(s || "").replace(/\x1b\[[0-9;]*m/g, "").replace(/\[\d+(?:;\d+)*m/g, "").trim();
+const toast = (msg) => {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 240); }, 2000);
+};
+
+// Failed card collapse state (minimized by default so red doesn't clutter the screen)
+const FAIL_KEY = 'r2m-fail-open';
+const setFailOpen = (open) => {
+  $('failedCard').classList.toggle('open', open);
+  $('failToggle').setAttribute('aria-expanded', String(open));
+  try { localStorage.setItem(FAIL_KEY, open ? '1' : '0'); } catch (_) {}
+};
+try { if (localStorage.getItem(FAIL_KEY) === '1') $('failedCard').classList.add('open'); } catch (_) {}
+$('failToggle').onclick = () => {
+  const open = !$('failedCard').classList.contains('open');
+  setFailOpen(open);
+  if (open) loadFailed();
+};
 
 function moveTabGlide() {
   const active = document.querySelector('.tab.active');
@@ -513,8 +590,9 @@ async function loadMeta() {
     $('runWarnDot').classList.toggle('hidden', failed === 0 && !usingPrimary);
     $('failedCard').classList.toggle('hidden', failed === 0);
     if (failed > 0) {
-      $('failHeading').textContent = `${failed} failed reel${failed === 1 ? '' : 's'}`;
-      loadFailed();
+      $('failHeading').textContent = 'Failed reels';
+      $('failBadge').textContent = String(failed);
+      if ($('failedCard').classList.contains('open')) loadFailed();
     }
 
     const r = m.rag || {};
@@ -535,10 +613,59 @@ async function loadFailed() {
   try {
     const items = (await (await fetch('/failed')).json()).items || [];
     $('failList').innerHTML = items.map((r) =>
-      `<div class="fail-item"><a class="fail-url" href="${esc(r.url)}" target="_blank">${esc(r.url)}</a> <span style="color:var(--dim)">[${esc(r.collection)}]</span><div class="fail-err">${esc(r.error)}</div></div>`
+      `<div class="fail-item" data-url="${esc(r.url)}">` +
+        `<div class="fail-item-main">` +
+          `<a class="fail-url" href="${esc(r.url)}" target="_blank">${esc(r.url)}</a> ` +
+          `<span style="color:var(--dim)">[${esc(r.collection)}]</span>` +
+          `<div class="fail-err">${esc(stripAnsi(r.error))}</div>` +
+        `</div>` +
+        `<button class="fail-del" type="button" title="Dismiss (ignore this post)" aria-label="Dismiss">&times;</button>` +
+      `</div>`
     ).join('');
+    $('failList').querySelectorAll('.fail-del').forEach((btn) => {
+      btn.onclick = async () => {
+        const row = btn.closest('.fail-item');
+        const url = row.dataset.url;
+        btn.disabled = true;
+        const res = await fetch('/failed/dismiss', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+        if (res.ok) {
+          row.classList.add('collapsing');
+          toast('Dismissed failed post');
+          setTimeout(() => { row.remove(); loadMeta(); }, 280);
+        } else {
+          btn.disabled = false;
+          toast('Dismiss failed');
+        }
+      };
+    });
   } catch (_) {}
 }
+
+// Hold-to-clear all failed posts (drains back on early release)
+(() => {
+  const btn = $('clearFailBtn');
+  if (!btn) return;
+  let timer = null;
+  const start = (e) => {
+    if (e.button && e.button !== 0) return;
+    btn.classList.add('holding');
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      btn.classList.remove('holding');
+      const res = await fetch('/failed/dismiss', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ all: true }) });
+      if (res.ok) {
+        const d = await res.json();
+        toast(`Cleared ${d.dismissed} failed post${d.dismissed === 1 ? '' : 's'}`);
+        loadMeta();
+      }
+    }, 850);
+  };
+  const cancel = () => { btn.classList.remove('holding'); clearTimeout(timer); };
+  btn.addEventListener('pointerdown', start);
+  btn.addEventListener('pointerup', cancel);
+  btn.addEventListener('pointerleave', cancel);
+  btn.addEventListener('pointercancel', cancel);
+})();
 
 $('retryBtn').onclick = async () => {
   $('retryBtn').disabled = true;

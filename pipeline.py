@@ -461,8 +461,10 @@ class Handler(BaseHTTPRequestHandler):
             })
         elif path == "/failed":
             rows = state.by_status("failed")
+            ansi = re.compile(r"\x1b\[[0-9;]*m")
             self._json({"items": [
-                {"url": r["url"], "collection": r["collection"], "error": r["error"] or ""}
+                {"url": r["url"], "collection": r["collection"],
+                 "error": ansi.sub("", r["error"] or "").strip()}
                 for r in rows
             ]})
         elif path == "/extension.zip":
@@ -521,6 +523,22 @@ class Handler(BaseHTTPRequestHandler):
                 return
             DOWNLOAD_COOKIES.write_text(text, encoding="utf-8")
             self._json({"ok": True, "file": DOWNLOAD_COOKIES.name, "mode": "secondary"})
+            return
+
+        if self.path == "/failed/dismiss":
+            try:
+                data = json.loads(body.decode("utf-8")) if body else {}
+            except Exception:
+                data = {}
+            if data.get("all"):
+                n = state.dismiss_failed(None)
+            else:
+                u = str(data.get("url") or "").strip()
+                if not u:
+                    self._json({"error": "url or all:true required"}, 400)
+                    return
+                n = state.dismiss_failed(u)
+            self._json({"ok": True, "dismissed": n})
             return
 
         if self.path == "/failed/retry":

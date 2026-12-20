@@ -93,5 +93,19 @@ def retry_failed() -> int:
     return len(rows)
 
 
+def dismiss_failed(url: str | None = None) -> int:
+    """Mark one failed reel (or all failed reels) as 'ignored' so it won't clutter
+    the Failed list or get re-queued by extension delta-sync."""
+    if url:
+        cur = _c().execute(
+            "UPDATE reels SET status='ignored', error=NULL, updated=? WHERE url=? AND status='failed'",
+            (time.time(), canonicalize(url)))
+        return cur.rowcount
+    cur = _c().execute(
+        "UPDATE reels SET status='ignored', error=NULL, updated=? WHERE status='failed'",
+        (time.time(),))
+    return cur.rowcount
+
+
 def clear():
     _c().execute("DELETE FROM reels")
