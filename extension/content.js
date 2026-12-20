@@ -149,6 +149,7 @@
         width: 340px;
         max-height: calc(100vh - 48px);
         overflow-y: auto;
+        overflow-x: hidden;
         background: rgba(18, 19, 25, 0.86);
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 16px;

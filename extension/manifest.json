@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Reels Second Brain",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Systematically scrapes and caches all of your saved Instagram Reels URLs without missing a single one.",
   "permissions": [
     "activeTab",
