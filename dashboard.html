@@ -62,25 +62,59 @@
   h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.025em; }
   .sub { color: var(--dim); font-size: 13px; margin-top: 3px; }
 
-  /* 3-Tab Pill Nav */
+  /* 3-Tab Pill Nav with gliding indicator */
   .tabs {
+    position: relative;
     display: inline-flex; gap: 4px; padding: 4px; border-radius: 13px;
     background: var(--surface); border: 1px solid var(--line);
     backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     margin-bottom: 20px;
   }
+  .tab-glide {
+    position: absolute; top: 4px; left: 4px; height: calc(100% - 8px); border-radius: 9px;
+    background: var(--accent-grad); box-shadow: 0 2px 12px rgba(139, 156, 255, 0.35);
+    transition: transform .32s cubic-bezier(.22,1,.36,1), width .32s cubic-bezier(.22,1,.36,1);
+    pointer-events: none; z-index: 0;
+  }
   .tab {
+    position: relative; z-index: 1;
     border: 0; background: transparent; color: var(--dim); padding: 8px 18px; border-radius: 9px;
-    font: 600 13px var(--sans); cursor: pointer; transition: all .2s ease;
+    font: 600 13px var(--sans); cursor: pointer; transition: color .2s ease;
   }
   .tab:hover { color: var(--text); }
-  .tab.active {
-    background: var(--accent-grad); color: #101114;
-    box-shadow: 0 2px 12px rgba(139, 156, 255, 0.35);
-  }
+  .tab.active { color: #101114; }
   .tab .dot-warn {
     display: inline-block; width: 6px; height: 6px; border-radius: 999px;
     background: var(--err); margin-left: 5px; vertical-align: middle;
+  }
+
+  /* Skeleton shimmer handoff */
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  .skel-wrap { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+  .skel-line {
+    height: 11px; border-radius: 6px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.14) 50%, rgba(255,255,255,0.05) 75%);
+    background-size: 200% 100%; animation: shimmer 1.3s ease-in-out infinite;
+  }
+  .skel-line.w90 { width: 92%; } .skel-line.w75 { width: 76%; } .skel-line.w50 { width: 52%; }
+
+  /* Inline button spinner + checkmark draw */
+  .btn-spin {
+    width: 14px; height: 14px; border-radius: 999px;
+    border: 2px solid rgba(16,17,20,0.28); border-top-color: currentColor;
+    animation: spin .7s linear infinite; display: inline-block;
+  }
+  .btn.ghost .btn-spin { border-color: rgba(255,255,255,0.2); border-top-color: currentColor; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btn-check { width: 15px; height: 15px; }
+  .btn-check path { stroke-dasharray: 22; stroke-dashoffset: 22; animation: draw .3s ease forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  /* Larger mobile tap targets */
+  @media (pointer: coarse), (max-width: 640px) {
+    .btn, .btn-link, .tab, input[type=text], input[type=password] { min-height: 44px; }
+    .metric { padding: 14px 12px; }
+    .metric .num { font-size: 21px; }
   }
 
   /* Glass Cards */
@@ -230,6 +264,7 @@
   </header>
 
   <div class="tabs" role="tablist">
+    <span class="tab-glide" id="tabGlide"></span>
     <button class="tab active" data-tab="run">Run<span class="dot-warn hidden" id="runWarnDot"></span></button>
     <button class="tab" data-tab="ask">Ask AI</button>
     <button class="tab" data-tab="settings">Settings</button>
@@ -430,11 +465,38 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+function moveTabGlide() {
+  const active = document.querySelector('.tab.active');
+  const glide = $('tabGlide');
+  if (!active || !glide) return;
+  glide.style.width = active.offsetWidth + 'px';
+  glide.style.transform = `translateX(${active.offsetLeft - 4}px)`;
+}
 function showTab(name) {
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('hidden', p.id !== 'pane-' + name));
+  moveTabGlide();
   if (name === 'settings') { loadSettings(); pollSync(); }
   loadMeta();
+}
+window.addEventListener('resize', moveTabGlide);
+requestAnimationFrame(moveTabGlide);
+
+// Button-to-progress spinner + checkmark draw helper
+async function withBtnFeedback(btn, label, fn) {
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="btn-spin"></span><span>${label}</span>`;
+  let ok = false;
+  try { ok = Boolean(await fn()); } finally {
+    if (ok) {
+      btn.innerHTML = `<svg class="btn-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg><span>Done</span>`;
+      setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 1400);
+    } else {
+      btn.innerHTML = orig;
+      btn.disabled = false;
+    }
+  }
 }
 document.querySelectorAll('.tab').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
 $('gotoAccountBtn').onclick = () => { showTab('settings'); $('secAccount').open = true; };
@@ -486,15 +548,16 @@ $('retryBtn').onclick = async () => {
 };
 
 // Secondary cookies
-$('uploadCookieBtn').onclick = async () => {
+$('uploadCookieBtn').onclick = () => withBtnFeedback($('uploadCookieBtn'), 'Saving…', async () => {
   const f = $('cookieFile').files[0];
-  if (!f) { $('cookieMsg').textContent = 'Choose a .txt cookies file first.'; $('cookieMsg').className = 'msg err'; return; }
+  if (!f) { $('cookieMsg').textContent = 'Choose a .txt cookies file first.'; $('cookieMsg').className = 'msg err'; return false; }
   const res = await fetch('/cookies/secondary', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cookies: await f.text() }) });
   const data = await res.json();
   $('cookieMsg').textContent = res.ok ? 'Saved secondary cookies_downloader.txt.' : ('Error: ' + (data.error || 'failed'));
   $('cookieMsg').className = res.ok ? 'msg ok' : 'msg err';
   loadMeta();
-};
+  return res.ok;
+});
 
 // RAG
 $('rebuildRagBtn').onclick = async () => {
@@ -516,7 +579,7 @@ $('ragForm').onsubmit = async (e) => {
   box.insertAdjacentHTML('beforeend', `<div class="rag-q">${esc(q)}</div>`);
   const ans = document.createElement('div');
   ans.className = 'rag-a';
-  ans.textContent = 'Searching notes…';
+  ans.innerHTML = '<div style="font-size:11.5px;color:var(--dim);margin-bottom:6px">Searching notes…</div><div class="skel-wrap"><div class="skel-line w90"></div><div class="skel-line w75"></div><div class="skel-line w50"></div></div>';
   box.appendChild(ans);
   box.scrollTop = box.scrollHeight;
   try {
@@ -533,16 +596,16 @@ $('ragForm').onsubmit = async (e) => {
 };
 
 // Apply Notezz UI & Sync/Deploy
-$('applyUiBtn').onclick = async () => {
+$('applyUiBtn').onclick = () => withBtnFeedback($('applyUiBtn'), 'Installing…', async () => {
   const res = await fetch('/quartz/apply-ui', { method: 'POST' });
   const data = await res.json();
   $('applyUiMsg').textContent = res.ok ? `Installed Notezz UI into ${data.target}` : ('Error: ' + (data.error || 'failed'));
   $('applyUiMsg').className = res.ok ? 'msg ok' : 'msg err';
-};
+  return res.ok;
+});
 
 // Push Cloudflare secrets (password + configured Gemini/Tavily keys)
-$('pushSecretsBtn').onclick = async () => {
-  $('pushSecretsBtn').disabled = true;
+$('pushSecretsBtn').onclick = () => withBtnFeedback($('pushSecretsBtn'), 'Pushing…', async () => {
   $('secretsMsg').textContent = 'Pushing secrets to Cloudflare…';
   $('secretsMsg').className = 'msg';
   try {
@@ -556,16 +619,17 @@ $('pushSecretsBtn').onclick = async () => {
       $('cfPassword').value = '';
       $('secretsMsg').textContent = `Pushed to ${data.project}: ${data.pushed.join(', ')}`;
       $('secretsMsg').className = 'msg ok';
-    } else {
-      $('secretsMsg').textContent = 'Error: ' + (data.error || 'failed');
-      $('secretsMsg').className = 'msg err';
+      return true;
     }
+    $('secretsMsg').textContent = 'Error: ' + (data.error || 'failed');
+    $('secretsMsg').className = 'msg err';
+    return false;
   } catch (err) {
     $('secretsMsg').textContent = 'Error: ' + err.message;
     $('secretsMsg').className = 'msg err';
+    return false;
   }
-  $('pushSecretsBtn').disabled = false;
-};
+});
 
 let syncTimer = null;
 async function pollSync() {
@@ -605,7 +669,7 @@ async function loadSettings() {
     $('setCfBranch').value = s.cf_branch || '';
   } catch (_) {}
 }
-$('saveSettingsBtn').onclick = async () => {
+$('saveSettingsBtn').onclick = () => withBtnFeedback($('saveSettingsBtn'), 'Saving…', async () => {
   const payload = {
     gemini_api_keys: $('setGeminiKeys').value, gemini_model: $('setGeminiModel').value,
     tavily_api_key: $('setTavily').value, quartz_dir: $('setQuartzDir').value,
@@ -617,7 +681,8 @@ $('saveSettingsBtn').onclick = async () => {
   $('setupMsg').textContent = res.ok ? `Saved (${data.updated.join(', ') || 'no changes'}).` : ('Error: ' + (data.error || 'failed'));
   $('setupMsg').className = res.ok ? 'msg ok' : 'msg err';
   loadSettings();
-};
+  return res.ok;
+});
 
 // Pipeline progress
 const fileInput = $('fileInput'), startBtn = $('startBtn'), progressCard = $('progressCard');

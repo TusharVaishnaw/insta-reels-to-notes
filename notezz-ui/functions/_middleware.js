@@ -272,16 +272,39 @@ function logoutButton() {
         background:rgba(25,26,32,0.74); color:#d4d4d8;
         box-shadow:0 4px 16px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.12); }
       #notezz-menu-btn:hover { background:rgba(40,42,52,0.86); color:#fff; border-color:rgba(255,255,255,0.24); }
-      #notezz-menu-pop { display:none; position:absolute; right:0; top:46px; min-width:168px; padding:6px;
+      /* --- Origin-aware account menu --- */
+      #notezz-menu-pop { display:block; position:absolute; right:0; top:46px; min-width:190px; padding:7px;
         border-radius:12px; background:rgba(20,21,28,0.94); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
         border:1px solid rgba(255,255,255,0.12); box-shadow:0 12px 32px rgba(0,0,0,0.55);
-        font:13px system-ui,sans-serif; color:#e4e4e7; animation:nz-msg-in .18s cubic-bezier(.22,1,.36,1); }
-      #notezz-menu-pop.nz-open { display:block; }
-      .nz-menu-meta { padding:6px 10px 8px; font-size:11px; color:#9ca3af; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:5px; }
-      .nz-menu-logout { width:100%; margin:0; padding:8px 10px; border-radius:8px; border:0; background:transparent;
-        color:#fca5a5; font:600 13px system-ui,sans-serif; text-align:left; cursor:pointer; display:flex; align-items:center; gap:8px;
-        transition:background .16s ease, color .16s ease; }
-      .nz-menu-logout:hover { background:rgba(239,68,68,0.15); color:#fecaca; }
+        font:13px system-ui,sans-serif; color:#e4e4e7;
+        transform-origin:top right; opacity:0; transform:scale(0.88) translateY(-6px); pointer-events:none;
+        transition:opacity .2s ease, transform .24s cubic-bezier(.22,1,.36,1); }
+      #notezz-menu-pop.nz-open { opacity:1; transform:scale(1) translateY(0); pointer-events:auto; }
+      .nz-menu-meta { padding:6px 10px 8px; font-size:11px; color:#9ca3af; border-bottom:1px solid rgba(255,255,255,0.08); margin-bottom:6px; }
+      /* --- Hold-to-confirm Log out (drains back on early release) --- */
+      .nz-menu-logout { position:relative; overflow:hidden; width:100%; margin:0; padding:9px 10px; border-radius:8px;
+        border:1px solid rgba(239,68,68,0.22); background:rgba(239,68,68,0.06);
+        color:#fca5a5; font:600 12.5px system-ui,sans-serif; text-align:left; cursor:pointer; display:flex; align-items:center; gap:8px;
+        user-select:none; -webkit-user-select:none; touch-action:none; }
+      .nz-menu-logout .nz-hold-fill { position:absolute; inset:0; width:0%; background:rgba(239,68,68,0.38); pointer-events:none; transition:width .18s ease-out; }
+      .nz-menu-logout.nz-holding .nz-hold-fill { width:100%; transition:width .85s linear; }
+      .nz-menu-logout > svg, .nz-menu-logout > span { position:relative; z-index:1; }
+
+      /* --- Skeleton handoff inside Ask AI drawer --- */
+      @keyframes nz-shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+      .nz-skel { display:flex; flex-direction:column; gap:7px; margin-top:6px; }
+      .nz-skel-bar { height:10px; border-radius:5px;
+        background:linear-gradient(90deg,rgba(255,255,255,0.05) 25%,rgba(255,255,255,0.14) 50%,rgba(255,255,255,0.05) 75%);
+        background-size:200% 100%; animation:nz-shimmer 1.25s ease-in-out infinite; }
+      .nz-skel-bar.w92 { width:92%; } .nz-skel-bar.w76 { width:76%; } .nz-skel-bar.w52 { width:52%; }
+
+      /* --- Mobile tap targets --- */
+      @media (pointer: coarse), (max-width: 640px) {
+        #notezz-topbar > button, #notezz-menu-wrap > button { height:44px; min-width:44px; }
+        #notezz-rag-close { width:44px; height:44px; }
+        #notezz-rag-submit, #notezz-rag-input { min-height:44px; }
+        .explorer li a, .explorer .folder-container { min-height:38px; display:flex; align-items:center; }
+      }
 
       /* --- Backdrop scrim (click outside to close drawer) --- */
       #notezz-rag-backdrop { position:fixed; inset:0; z-index:2147483645; background:rgba(0,0,0,0.38);
@@ -407,10 +430,11 @@ function logoutButton() {
         </button>
         <div id="notezz-menu-pop" role="menu">
           <div class="nz-menu-meta">Notezz · Private session</div>
-          <form method="POST" action="/auth/logout" style="margin:0">
-            <button class="nz-menu-logout" type="submit" role="menuitem">
+          <form id="notezz-logout-form" method="POST" action="/auth/logout" style="margin:0">
+            <button id="notezz-logout-hold" class="nz-menu-logout" type="button" role="menuitem">
+              <span class="nz-hold-fill"></span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-              <span>Log out</span>
+              <span>Hold to log out</span>
             </button>
           </form>
         </div>
@@ -471,7 +495,7 @@ function logoutButton() {
           setTimeout(() => { el.classList.add("nz-out"); setTimeout(() => el.remove(), 240); }, 2000);
         };
 
-        // Account menu (keeps Log out safe from accidental clicks)
+        // Account menu (origin-aware popover + hold-to-confirm Log out)
         const closeMenu = () => { if (menuPop) menuPop.classList.remove("nz-open"); if (menuBtn) menuBtn.setAttribute("aria-expanded", "false"); };
         if (menuBtn && menuPop) {
           menuBtn.onclick = (e) => {
@@ -483,6 +507,25 @@ function logoutButton() {
           document.addEventListener("click", (e) => {
             if (!e.target.closest || !e.target.closest("#notezz-menu-wrap")) closeMenu();
           });
+        }
+        const holdBtn = document.getElementById("notezz-logout-hold");
+        const logoutForm = document.getElementById("notezz-logout-form");
+        if (holdBtn && logoutForm) {
+          let holdTimer = null;
+          const startHold = (e) => {
+            if (e.button && e.button !== 0) return;
+            holdBtn.classList.add("nz-holding");
+            clearTimeout(holdTimer);
+            holdTimer = setTimeout(() => { logoutForm.submit(); }, 850);
+          };
+          const cancelHold = () => {
+            holdBtn.classList.remove("nz-holding");
+            clearTimeout(holdTimer);
+          };
+          holdBtn.addEventListener("pointerdown", startHold);
+          holdBtn.addEventListener("pointerup", cancelHold);
+          holdBtn.addEventListener("pointerleave", cancelHold);
+          holdBtn.addEventListener("pointercancel", cancelHold);
         }
 
         // Noticeable, smooth text decode micro-interaction (guarded per element)
@@ -708,7 +751,8 @@ function logoutButton() {
           const pending = document.createElement("div");
           pending.className = "nz-msg-ai";
           pending.style.color = "#a1a1aa";
-          pending.textContent = useWeb ? "Searching notes + web..." : "Searching notes...";
+          pending.innerHTML = '<div style="font-size:11.5px;color:#a1a1aa">' + (useWeb ? "Searching notes + web…" : "Searching notes…") + '</div>' +
+            '<div class="nz-skel"><div class="nz-skel-bar w92"></div><div class="nz-skel-bar w76"></div><div class="nz-skel-bar w52"></div></div>';
           msgs.appendChild(pending);
           msgs.scrollTop = msgs.scrollHeight;
           try {
