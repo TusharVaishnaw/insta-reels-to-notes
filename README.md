@@ -61,7 +61,7 @@ Your browser opens automatically at **http://localhost:8420**.
 2. Click **Open folder as vault** → select this repo's `notes/` folder.
 3. Done — folders, links, tags, and side-by-side screenshots work out of the box.
 
-> and Quartz if optional, its just for web version so you can view notes from any device remotely
+> and Quartz is optional, its just web version so you can view notes from any device remotely.
 ---
 
 ## Project Structure
