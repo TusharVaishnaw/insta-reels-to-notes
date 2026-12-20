@@ -6,12 +6,12 @@ Turn your saved Instagram **reels, photos, and carousels** into organized Markdo
 
 ---
 
-## Quick Start (for beginners)
+## Quick Start
 
 You only ever need to run **one** command — everything else happens in your browser.
 
 ```powershell
-git clone <your-repo-url>
+git clone https://github.com/TusharVaishnaw/insta-reels-to-notes.git
 cd rbsv1
 pip install -r requirements.txt
 python pipeline.py
@@ -33,7 +33,7 @@ Your browser opens automatically at **http://localhost:8420**.
 
 ---
 
-## Publishing Notezz (one-time Cloudflare setup)
+## Publishing Notezz (one-time Cloudflare setup, doable later from UI also)
 
 ```powershell
 npx wrangler login
