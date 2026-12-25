@@ -139,11 +139,40 @@ export async function onRequestPost(context) {
   const dim = index.dim || 768;
   const genModel = env.GEMINI_MODEL || index.gen_model || "gemini-3.5-flash-lite";
 
-  // Lightly enrich short follow-up queries with the previous user message for better retrieval
-  const lastUser = [...history].reverse().find((m) => m.role === "user");
-  const searchQuery = lastUser && question.split(/\s+/).length <= 8
-    ? `${lastUser.text} ${question}`
-    : question;
+  // Rewrite follow-up questions into a standalone search query using Gemini
+  // (avoids sending pronouns like "out of these..." straight to embeddings/Tavily).
+  let searchQuery = question;
+  if (history.length > 0) {
+    try {
+      const rwHist = history
+        .slice(-6)
+        .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.text.slice(0, 600)}`)
+        .join("\n");
+      const rwPrompt =
+        "Rewrite the user's latest message into ONE concise, standalone web/RAG search query (max 25 words).\n" +
+        "Resolve pronouns like 'these', 'them', 'it', 'that' using the conversation history (include the actual titles/topics mentioned).\n" +
+        "Return ONLY the search query text — no quotes, no explanation.\n\n" +
+        `Conversation:\n${rwHist}\n\nLatest message: ${question}\n\nStandalone search query:`;
+      const rwRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${genModel}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: rwPrompt }] }] }),
+        }
+      );
+      if (rwRes.ok) {
+        const rwData = await rwRes.json();
+        const rwText = (rwData?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "")
+          .trim()
+          .replace(/^["']|["']$/g, "")
+          .slice(0, 250);
+        if (rwText) searchQuery = rwText;
+      }
+    } catch (_) {
+      // Fallback safely to original question if rewrite fails
+    }
+  }
 
   // 1. Embed query + optional Tavily search in parallel
   const embedPromise = fetch(
@@ -179,7 +208,7 @@ export async function onRequestPost(context) {
   const qvec = normalize(rawVec);
 
   // 2. Hybrid search (cosine + keyword boost), top-8
-  const terms = queryTerms(question);
+  const terms = queryTerms(searchQuery);
   const topK = 8;
   const scored = index.chunks.map((c) => {
     const sem = cosine(qvec, c.vec);

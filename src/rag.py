@@ -145,6 +145,23 @@ def search(query: str, k: int = TOP_K) -> list[tuple[float, dict]]:
     return scored[:k]
 
 
+def _rewrite_query(query: str, hist: list[tuple[str, str]]) -> str:
+    if not hist:
+        return query
+    try:
+        rw_hist = "\n".join(f"{r}: {t[:600]}" for r, t in hist[-6:])
+        prompt = (
+            "Rewrite the user's latest message into ONE concise, standalone RAG search query (max 25 words).\n"
+            "Resolve pronouns like 'these', 'them', 'it', 'that' using the conversation history (include the actual titles/topics mentioned).\n"
+            "Return ONLY the search query text — no quotes, no explanation.\n\n"
+            f"Conversation:\n{rw_hist}\n\nLatest message: {query}\n\nStandalone search query:"
+        )
+        rw = gemini.call(prompt, 0, model=MODEL).strip().strip('"\'')[:250]
+        return rw or query
+    except Exception:
+        return query
+
+
 def ask(query: str, k: int = TOP_K, history: list[dict] | None = None) -> tuple[str, list[tuple[float, dict]]]:
     hist = []
     for m in (history or [])[-10:]:
@@ -152,8 +169,7 @@ def ask(query: str, k: int = TOP_K, history: list[dict] | None = None) -> tuple[
         text = str(m.get("text") or "").strip()[:800]
         if text:
             hist.append((role, text))
-    last_user = next((t for r, t in reversed(hist) if r == "User"), None)
-    search_q = f"{last_user} {query}" if last_user and len(query.split()) <= 8 else query
+    search_q = _rewrite_query(query, hist)
     hits = search(search_q, k)
     context = "\n\n---\n\n".join(
         f"[{i}] {c['title']} ({c['file']})\n{c['text']}"
