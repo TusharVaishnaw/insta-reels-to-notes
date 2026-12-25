@@ -183,6 +183,9 @@ function logoutButton() {
       /* --- Hide Quartz Graph View --- */
       .graph, .global-graph-outer { display: none !important; }
 
+      /* --- Hide Quartz Graph View --- */
+      .graph, .global-graph-outer { display: none !important; }
+
       /* --- Dark-mode wipe (View Transitions API) --- */
       ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
       ::view-transition-new(root) { z-index: 2147483645; }
@@ -237,13 +240,23 @@ function logoutButton() {
         line-height: 1.45 !important;
         white-space: nowrap;
       }
-      /* --- Tighten excessive top gap above Notezz & breadcrumbs --- */
-      .page > #quartz-body .sidebar { padding-top: 1.5rem !important; }
-      .page > #quartz-body .page-header { margin-top: 1.5rem !important; }
-      .page > #quartz-body .center .page-header { margin-top: 0 !important; padding-top: 0 !important; }
+
+      /* --- Align Notezz, breadcrumbs, and Ask AI on one top row (no separate bar bg) --- */
+      .page > #quartz-body .sidebar.left { padding-top: 1.0rem !important; }
+      .page > #quartz-body .sidebar.right { padding-top: 4.5rem !important; }
+      .page > #quartz-body .center { padding-top: 1.1rem !important; }
+      .page > #quartz-body .center .page-header,
+      .page > #quartz-body .page-header { margin-top: 0 !important; padding-top: 0 !important; }
+      .page > #quartz-body .breadcrumb-container { min-height: 36px; display: flex; align-items: center; flex-wrap: wrap; margin: 0 !important; }
+      .page > #quartz-body .sidebar.left .page-title { margin: 0 !important; min-height: 36px; display: flex; align-items: center; }
       @media (min-width: 1100px) {
         .page > #quartz-body { max-width: 1460px; margin: 0 auto; }
         article.popover-hint { max-width: 100%; }
+      }
+      @media (max-width: 800px) {
+        .page > #quartz-body .sidebar.left { padding-top: 4.2rem !important; }
+        .page > #quartz-body .sidebar.right { padding-top: 1.5rem !important; }
+        .page > #quartz-body .center { padding-top: 0.5rem !important; }
       }
       /* Light mode card polish */
       :root[saved-theme="light"] .page-listing .section-li > .section {
@@ -256,11 +269,11 @@ function logoutButton() {
       }
 
       /* --- Topbar (Liquid Glass pills; Log out tucked inside account menu) --- */
-      #notezz-topbar { position:fixed; right:20px; top:16px; z-index:2147483645; display:flex; gap:8px; align-items:center;
+      #notezz-topbar { position:fixed; right:20px; top:14px; z-index:2147483645; display:flex; gap:8px; align-items:center;
         transition:opacity .22s ease, transform .24s cubic-bezier(.22,1,.36,1); }
       #notezz-topbar.nz-hidden { opacity:0; transform:translateY(-8px); pointer-events:none; }
       #notezz-topbar > button, #notezz-menu-wrap > button {
-        width:auto; margin:0; height:38px; padding:0 14px; border-radius:11px; font:600 13.5px system-ui,sans-serif;
+        width:auto; margin:0; height:36px; padding:0 14px; border-radius:11px; font:600 13px system-ui,sans-serif;
         cursor:pointer; line-height:1; display:inline-flex; align-items:center; gap:7px;
         backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
         transition:transform .18s cubic-bezier(.34,1.56,.64,1), background .2s ease, border-color .2s ease, box-shadow .2s ease; }
@@ -343,7 +356,7 @@ function logoutButton() {
       @keyframes nz-msg-in { from{opacity:0; transform:translateY(8px) scale(0.98);} to{opacity:1; transform:translateY(0) scale(1);} }
       .nz-msg-user { background:linear-gradient(135deg,rgba(79,97,196,0.45),rgba(39,45,77,0.85));
         border:1px solid rgba(139,156,255,0.32); padding:9px 13px; border-radius:14px 14px 4px 14px;
-        align-self:flex-end; max-width:90%; word-wrap:break-word; animation:nz-msg-in .26s cubic-bezier(.22,1,.36,1); }
+        align-self:flex-end; max-width:90%; word-wrap:break-word; white-space:pre-wrap; animation:nz-msg-in .26s cubic-bezier(.22,1,.36,1); }
       .nz-msg-ai { background:rgba(28,30,38,0.78); border:1px solid rgba(255,255,255,0.09);
         padding:12px 14px; border-radius:14px 14px 14px 4px; word-wrap:break-word;
         box-shadow:inset 0 1px 0 rgba(255,255,255,0.06); animation:nz-msg-in .28s cubic-bezier(.22,1,.36,1); }
@@ -407,12 +420,13 @@ function logoutButton() {
       .nz-switch.nz-anim-off .nz-knob { animation:nz-squash-off .34s cubic-bezier(.22,1,.36,1); }
 
       /* --- Form --- */
-      #notezz-rag-form { display:flex; gap:8px; margin-top:8px; align-items:stretch; }
+      #notezz-rag-form { display:flex; gap:8px; margin-top:8px; align-items:flex-end; }
       #notezz-rag-input { flex:1; width:auto; margin:0; padding:10px 12px; border-radius:10px;
         border:1px solid rgba(255,255,255,0.14); background:rgba(13,14,18,0.85); color:#fff; font:inherit; outline:none;
+        resize:none; min-height:42px; max-height:140px; line-height:1.4; overflow-y:auto;
         transition:border-color .18s ease, box-shadow .18s ease; }
       #notezz-rag-input:focus { border-color:#8b9cff; box-shadow:0 0 0 2px rgba(139,156,255,0.22); }
-      #notezz-rag-submit { width:auto; margin:0; padding:10px 16px; border:0; border-radius:10px;
+      #notezz-rag-submit { width:auto; margin:0; height:42px; padding:0 16px; border:0; border-radius:10px;
         background:linear-gradient(135deg,#7c8fff,#9aa9ff); color:#101114; font:650 14px system-ui,sans-serif; cursor:pointer;
         transition:transform .16s cubic-bezier(.34,1.56,.64,1), filter .16s ease; }
       #notezz-rag-submit:hover { filter:brightness(1.06); }
@@ -470,7 +484,7 @@ function logoutButton() {
         </button>
       </div>
       <form id="notezz-rag-form">
-        <input id="notezz-rag-input" type="text" placeholder="e.g. best GitHub repos for AI?">
+        <textarea id="notezz-rag-input" rows="1" placeholder="Ask… (Shift+Enter for new line)"></textarea>
         <button id="notezz-rag-submit" type="submit">Ask</button>
       </form>
     </div>
@@ -817,11 +831,38 @@ function logoutButton() {
           };
         }
 
+        // Keep tab title as "Notezz" on home (or "<page> — Notezz" on subpages)
+        const syncDocTitle = () => {
+          const t = (document.title || "").trim();
+          if (location.pathname === "/" || t === "Home" || t === "Home — Notezz") {
+            document.title = "Notezz";
+          } else if (t && !t.includes("Notezz")) {
+            document.title = t + " — Notezz";
+          }
+        };
+        syncDocTitle();
+        document.addEventListener("nav", () => setTimeout(syncDocTitle, 20));
+
+        // Shift+Enter inserts a newline; Enter submits
+        const autoSize = () => {
+          input.style.height = "auto";
+          input.style.height = Math.min(140, input.scrollHeight) + "px";
+        };
+        input.addEventListener("input", autoSize);
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            if (form.requestSubmit) form.requestSubmit();
+            else form.dispatchEvent(new Event("submit", { cancelable: true }));
+          }
+        });
+
         form.onsubmit = async (e) => {
           e.preventDefault();
           const q = input.value.trim();
           if (!q) return;
           input.value = "";
+          autoSize();
           const priorHistory = chatHistory.slice(-10).map((m) => ({ role: m.role, text: m.text }));
           msgs.insertAdjacentHTML("beforeend", '<div class="nz-msg-user">' + esc(q) + '</div>');
           const pending = document.createElement("div");
@@ -934,10 +975,33 @@ export async function onRequest(context) {
   headers.set("Referrer-Policy", "same-origin");
   headers.set("X-Robots-Tag", "noindex, nofollow");
 
-  // Add the logout + Ask AI drawer to HTML only (not images, CSS, JS, JSON...).
+  // Add the logout + Ask AI drawer + spider favicon + Notezz title to HTML only.
   const ct = response.headers.get("Content-Type") || "";
   if (ct.includes("text/html") && !path.startsWith("/api/")) {
-    const html = await response.text();
+    let html = await response.text();
+    const spiderIcon =
+      'data:image/svg+xml,' +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+        '<rect width="64" height="64" rx="14" fill="#121319"/>' +
+        '<g stroke="#8b9cff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none">' +
+        '<path d="M24 27L12 18l-4 8M23 32L10 31l-2 9M24 37L12 44l-1 10M27 42l-7 13"/>' +
+        '<path d="M40 27l12-9 4 8M41 32l13-1 2 9M40 37l12 7 1 10M37 42l7 13"/>' +
+        '</g>' +
+        '<circle cx="32" cy="24" r="6" fill="#8b9cff"/>' +
+        '<ellipse cx="32" cy="39" rx="9" ry="11" fill="#8b9cff"/>' +
+        '<circle cx="29.5" cy="23" r="1.4" fill="#121319"/>' +
+        '<circle cx="34.5" cy="23" r="1.4" fill="#121319"/>' +
+        '</svg>'
+      );
+    // Replace existing icon links with our spider SVG favicon
+    html = html.replace(/<link[^>]+rel=["'](?:shortcut )?icon["'][^>]*>/gi, "");
+    const headInject = `<link rel="icon" type="image/svg+xml" href="${spiderIcon}">`;
+    const headClose = html.indexOf("</head>");
+    if (headClose >= 0) html = html.slice(0, headClose) + headInject + html.slice(headClose);
+    // Rename Home tab title -> Notezz
+    html = html.replace(/<title>\s*Home\s*<\/title>/i, "<title>Notezz</title>");
+
     const button = logoutButton();
     const at = html.lastIndexOf("</body>");
     const updated = at >= 0
