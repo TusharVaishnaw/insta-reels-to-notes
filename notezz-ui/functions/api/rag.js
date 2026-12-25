@@ -110,6 +110,14 @@ export async function onRequestPost(context) {
   }
   const question = String(body?.question || "").trim();
   const useWeb = Boolean(body?.web);
+  const rawHistory = Array.isArray(body?.history) ? body.history : [];
+  const history = rawHistory
+    .slice(-10)
+    .map((m) => ({
+      role: m?.role === "assistant" ? "assistant" : "user",
+      text: String(m?.text || "").trim().slice(0, 800),
+    }))
+    .filter((m) => m.text);
   if (!question) return json({ error: "Question is required." }, 400);
   if (question.length > 1000) return json({ error: "Question is too long." }, 400);
 
@@ -131,6 +139,12 @@ export async function onRequestPost(context) {
   const dim = index.dim || 768;
   const genModel = env.GEMINI_MODEL || index.gen_model || "gemini-3.5-flash-lite";
 
+  // Lightly enrich short follow-up queries with the previous user message for better retrieval
+  const lastUser = [...history].reverse().find((m) => m.role === "user");
+  const searchQuery = lastUser && question.split(/\s+/).length <= 8
+    ? `${lastUser.text} ${question}`
+    : question;
+
   // 1. Embed query + optional Tavily search in parallel
   const embedPromise = fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${embedModel}:embedContent?key=${encodeURIComponent(apiKey)}`,
@@ -138,14 +152,14 @@ export async function onRequestPost(context) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        content: { parts: [{ text: question }] },
+        content: { parts: [{ text: searchQuery }] },
         taskType: "RETRIEVAL_QUERY",
         outputDimensionality: dim,
       }),
     }
   );
   const webPromise = useWeb
-    ? tavilySearch(env.TAVILY_API_KEY, question)
+    ? tavilySearch(env.TAVILY_API_KEY, searchQuery)
     : Promise.resolve([]);
 
   let embedRes, webResults;
@@ -178,6 +192,11 @@ export async function onRequestPost(context) {
   const noteCtx = hits
     .map((h, i) => `[${i + 1}] ${h.c.title} (${h.c.file})\n${h.c.text}`)
     .join("\n\n---\n\n");
+  const histCtx = history.length
+    ? "Conversation so far:\n" +
+      history.map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.text}`).join("\n") +
+      "\n\n"
+    : "";
 
   let prompt;
   if (useWeb && webResults.length) {
@@ -186,15 +205,17 @@ export async function onRequestPost(context) {
       .join("\n\n---\n\n");
     prompt =
       "You are a helpful assistant answering questions using the user's personal notes AND live web search results below.\n" +
+      "Use the conversation history to resolve follow-up references (e.g. 'the 2nd one', 'that', 'compare them').\n" +
       "Prioritize the user's notes when relevant, and use web results to verify, enrich, or fill gaps (e.g. episode counts, genres, extra details).\n" +
       "Cite notes inline as [1], [2], etc. and web sources inline as [W1], [W2], etc. Keep it concise and specific.\n\n" +
-      `Notes:\n${noteCtx}\n\nWeb Results:\n${webCtx}\n\nQuestion: ${question}\n\nAnswer:`;
+      `${histCtx}Notes:\n${noteCtx}\n\nWeb Results:\n${webCtx}\n\nQuestion: ${question}\n\nAnswer:`;
   } else {
     prompt =
       "You are a helpful assistant answering questions using ONLY the user's personal notes below.\n" +
+      "Use the conversation history to resolve follow-up references (e.g. 'the 2nd one', 'that', 'compare them').\n" +
       "Cite matching notes inline as [1], [2], etc. Keep it concise and specific. " +
       "If the notes don't cover the answer, say so clearly (and suggest turning on Web search).\n\n" +
-      `Notes:\n${noteCtx}\n\nQuestion: ${question}\n\nAnswer:`;
+      `${histCtx}Notes:\n${noteCtx}\n\nQuestion: ${question}\n\nAnswer:`;
   }
 
   const genRes = await fetch(

@@ -680,6 +680,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 data = json.loads(body.decode("utf-8"))
                 q = str(data.get("question") or "").strip()
+                history = data.get("history") if isinstance(data.get("history"), list) else []
             except Exception:
                 self._json({"error": "invalid json"}, 400)
                 return
@@ -687,7 +688,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "Question is required"}, 400)
                 return
             try:
-                answer, hits = rag.ask(q)
+                answer, hits = rag.ask(q, history=history)
                 self._json({
                     "answer": answer,
                     "sources": [

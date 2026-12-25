@@ -415,7 +415,10 @@
           <strong>Ask your notes</strong>
           <div class="sub" id="ragMetaText" style="margin:0">Gemini embeddings over notes/</div>
         </div>
-        <button class="btn ghost" id="rebuildRagBtn">Rebuild Index</button>
+        <div class="row">
+          <button class="btn ghost" id="clearRagBtn" type="button">Clear</button>
+          <button class="btn ghost" id="rebuildRagBtn">Rebuild Index</button>
+        </div>
       </div>
       <div class="rag-box" id="ragMessages">
         <div class="muted" style="margin:0">Ask anything across your saved Instagram notes. Answers cite matching source notes.</div>
@@ -697,11 +700,44 @@ $('rebuildRagBtn').onclick = async () => {
     if (!m.rag.running) clearInterval(iv);
   }, 2000);
 };
+const RAG_HIST_KEY = 'r2m-rag-history';
+const ragIntroHtml = $('ragMessages').innerHTML;
+let ragHistory = [];
+try {
+  const saved = JSON.parse(sessionStorage.getItem(RAG_HIST_KEY) || '[]');
+  if (Array.isArray(saved)) ragHistory = saved.slice(-20);
+} catch (_) {}
+const saveRagHistory = () => { try { sessionStorage.setItem(RAG_HIST_KEY, JSON.stringify(ragHistory.slice(-20))); } catch (_) {} };
+const renderRagAnswer = (el, text, sources) => {
+  el.textContent = text;
+  const src = (sources || []).map((s, i) => `[${i + 1}] (${s.score}) ${s.title} [${s.file}]`).join('\n');
+  if (src) el.insertAdjacentHTML('beforeend', `<div class="rag-src">${esc(src)}</div>`);
+};
+if (ragHistory.length) {
+  const box = $('ragMessages');
+  for (const m of ragHistory) {
+    if (m.role === 'user') box.insertAdjacentHTML('beforeend', `<div class="rag-q">${esc(m.text)}</div>`);
+    else {
+      const a = document.createElement('div');
+      a.className = 'rag-a';
+      renderRagAnswer(a, m.text, m.sources || []);
+      box.appendChild(a);
+    }
+  }
+}
+$('clearRagBtn').onclick = () => {
+  ragHistory = [];
+  try { sessionStorage.removeItem(RAG_HIST_KEY); } catch (_) {}
+  $('ragMessages').innerHTML = ragIntroHtml;
+  toast('Chat cleared');
+};
+
 $('ragForm').onsubmit = async (e) => {
   e.preventDefault();
   const q = $('ragInput').value.trim();
   if (!q) return;
   $('ragInput').value = '';
+  const priorHistory = ragHistory.slice(-10).map((m) => ({ role: m.role, text: m.text }));
   const box = $('ragMessages');
   box.insertAdjacentHTML('beforeend', `<div class="rag-q">${esc(q)}</div>`);
   const ans = document.createElement('div');
@@ -710,12 +746,13 @@ $('ragForm').onsubmit = async (e) => {
   box.appendChild(ans);
   box.scrollTop = box.scrollHeight;
   try {
-    const res = await fetch('/api/rag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }) });
+    const res = await fetch('/api/rag', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, history: priorHistory }) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'failed');
-    ans.textContent = data.answer;
-    const src = (data.sources || []).map((s, i) => `[${i + 1}] (${s.score}) ${s.title} [${s.file}]`).join('\n');
-    if (src) ans.insertAdjacentHTML('beforeend', `<div class="rag-src">${esc(src)}</div>`);
+    renderRagAnswer(ans, data.answer, data.sources || []);
+    ragHistory.push({ role: 'user', text: q });
+    ragHistory.push({ role: 'assistant', text: data.answer, sources: data.sources || [] });
+    saveRagHistory();
   } catch (err) {
     ans.textContent = 'Error: ' + err.message;
   }

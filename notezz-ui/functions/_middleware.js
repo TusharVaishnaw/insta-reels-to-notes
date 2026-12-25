@@ -180,6 +180,9 @@ function page(title, content) {
 function logoutButton() {
   return `
     <style>
+      /* --- Hide Quartz Graph View --- */
+      .graph, .global-graph-outer { display: none !important; }
+
       /* --- Dark-mode wipe (View Transitions API) --- */
       ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
       ::view-transition-new(root) { z-index: 2147483645; }
@@ -325,6 +328,11 @@ function logoutButton() {
       #notezz-rag-head { display:flex; justify-content:space-between; align-items:center; gap:10px;
         padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.08); }
       #notezz-rag-title { font-size:17px; font-weight:700; letter-spacing:-0.015em; color:#fff; min-height:24px; }
+      #notezz-rag-clear { width:auto; height:32px; margin:0; padding:0 10px; border-radius:8px;
+        background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12);
+        color:#a1a1aa; font:500 11.5px system-ui,sans-serif; cursor:pointer;
+        transition:background .16s ease, color .16s ease; }
+      #notezz-rag-clear:hover { background:rgba(255,255,255,0.12); color:#f4f4f5; }
       #notezz-rag-close { width:36px; height:36px; margin:0; padding:0; display:inline-flex; align-items:center; justify-content:center;
         background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.16);
         color:#f4f4f5; border-radius:10px; font:500 20px/1 system-ui,sans-serif; cursor:pointer;
@@ -444,7 +452,10 @@ function logoutButton() {
     <div id="notezz-rag-panel" aria-hidden="true">
       <div id="notezz-rag-head">
         <strong id="notezz-rag-title">Ask your notes</strong>
-        <button id="notezz-rag-close" type="button" aria-label="Close Ask AI (Esc)" title="Close (Esc)">&times;</button>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button id="notezz-rag-clear" type="button" title="Start a fresh chat">Clear</button>
+          <button id="notezz-rag-close" type="button" aria-label="Close Ask AI (Esc)" title="Close (Esc)">&times;</button>
+        </div>
       </div>
       <div id="notezz-rag-messages">
         <div style="color:#a1a1aa;line-height:1.5">Ask anything across your saved Instagram notes. Answers are grounded with Gemini embeddings and link back to the source notes. Press <kbd style="padding:1px 5px;border-radius:4px;background:rgba(255,255,255,0.08);font-size:11px">Esc</kbd> or click outside to close.</div>
@@ -471,6 +482,7 @@ function logoutButton() {
         const panel = document.getElementById("notezz-rag-panel");
         const titleEl = document.getElementById("notezz-rag-title");
         const toggle = document.getElementById("notezz-rag-toggle");
+        const clearBtn = document.getElementById("notezz-rag-clear");
         const closeBtn = document.getElementById("notezz-rag-close");
         const menuBtn = document.getElementById("notezz-menu-btn");
         const menuPop = document.getElementById("notezz-menu-pop");
@@ -742,11 +754,75 @@ function logoutButton() {
           }
         });
 
+        // Persist same-session chat history across page navigations (sessionStorage)
+        const HIST_KEY = "notezz-rag-history";
+        let chatHistory = [];
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(HIST_KEY) || "[]");
+          if (Array.isArray(saved)) chatHistory = saved.slice(-20);
+        } catch (_) {}
+        const saveHistory = () => {
+          try { sessionStorage.setItem(HIST_KEY, JSON.stringify(chatHistory.slice(-20))); } catch (_) {}
+        };
+        const appendAiBubble = (el, data) => {
+          const srcList = data.sources || [];
+          const webList = data.webSources || [];
+          const srcHtml = srcList.map((s, i) =>
+            '<a class="nz-src-link" href="' + esc(s.path) + '"><span class="nz-cite-n">' + (i + 1) + '</span> ' + esc(s.title) + ' <span style="color:#71717a">(' + esc(s.collection) + ')</span></a>'
+          ).join("");
+          const webHtml = webList.map((w, i) =>
+            '<a class="nz-src-link nz-src-web" href="' + esc(w.url) + '" target="_blank" rel="noopener noreferrer"><span class="nz-cite-w">W' + (i + 1) + '</span> ' + esc(w.title) + '</a>'
+          ).join("");
+          el.style.color = "#f4f4f5";
+          el.innerHTML =
+            '<div class="nz-ai-head"><button type="button" class="nz-copy-btn">Copy</button></div>' +
+            '<div class="nz-md">' + renderMd(data.answer) + '</div>' +
+            (srcHtml ? '<div class="nz-src-group"><div class="nz-src-label">Notes <span class="nz-odo nz-odo-n">0</span></div>' + srcHtml + '</div>' : "") +
+            (webHtml ? '<div class="nz-src-group"><div class="nz-src-label">Web <span class="nz-odo nz-odo-w">0</span></div>' + webHtml + '</div>' : "");
+          const copyBtn = el.querySelector(".nz-copy-btn");
+          if (copyBtn) {
+            copyBtn.onclick = async () => {
+              try {
+                await navigator.clipboard.writeText(data.answer);
+                copyBtn.classList.add("nz-copied");
+                copyBtn.innerHTML = '<svg class="nz-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg><span>Copied</span>';
+                toast("Answer copied");
+                setTimeout(() => { copyBtn.classList.remove("nz-copied"); copyBtn.textContent = "Copy"; }, 1800);
+              } catch { toast("Copy failed"); }
+            };
+          }
+          animateOdometer(el.querySelector(".nz-odo-n"), srcList.length);
+          animateOdometer(el.querySelector(".nz-odo-w"), webList.length);
+        };
+        const introHtml = msgs.innerHTML;
+        if (chatHistory.length) {
+          for (const m of chatHistory) {
+            if (m.role === "user") {
+              msgs.insertAdjacentHTML("beforeend", '<div class="nz-msg-user">' + esc(m.text) + '</div>');
+            } else {
+              const el = document.createElement("div");
+              el.className = "nz-msg-ai";
+              appendAiBubble(el, { answer: m.text, sources: m.sources || [], webSources: m.webSources || [] });
+              msgs.appendChild(el);
+            }
+          }
+          msgs.scrollTop = msgs.scrollHeight;
+        }
+        if (clearBtn) {
+          clearBtn.onclick = () => {
+            chatHistory = [];
+            try { sessionStorage.removeItem(HIST_KEY); } catch (_) {}
+            msgs.innerHTML = introHtml;
+            toast("Chat cleared");
+          };
+        }
+
         form.onsubmit = async (e) => {
           e.preventDefault();
           const q = input.value.trim();
           if (!q) return;
           input.value = "";
+          const priorHistory = chatHistory.slice(-10).map((m) => ({ role: m.role, text: m.text }));
           msgs.insertAdjacentHTML("beforeend", '<div class="nz-msg-user">' + esc(q) + '</div>');
           const pending = document.createElement("div");
           pending.className = "nz-msg-ai";
@@ -756,38 +832,13 @@ function logoutButton() {
           msgs.appendChild(pending);
           msgs.scrollTop = msgs.scrollHeight;
           try {
-            const res = await fetch("/api/rag", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, web: useWeb }) });
+            const res = await fetch("/api/rag", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, web: useWeb, history: priorHistory }) });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
-            const srcList = data.sources || [];
-            const webList = data.webSources || [];
-            const srcHtml = srcList.map((s, i) =>
-              '<a class="nz-src-link" href="' + esc(s.path) + '"><span class="nz-cite-n">' + (i + 1) + '</span> ' + esc(s.title) + ' <span style="color:#71717a">(' + esc(s.collection) + ')</span></a>'
-            ).join("");
-            const webHtml = webList.map((w, i) =>
-              '<a class="nz-src-link nz-src-web" href="' + esc(w.url) + '" target="_blank" rel="noopener noreferrer"><span class="nz-cite-w">W' + (i + 1) + '</span> ' + esc(w.title) + '</a>'
-            ).join("");
-            pending.style.color = "#f4f4f5";
-            pending.innerHTML =
-              '<div class="nz-ai-head"><button type="button" class="nz-copy-btn">Copy</button></div>' +
-              '<div class="nz-md">' + renderMd(data.answer) + '</div>' +
-              (srcHtml ? '<div class="nz-src-group"><div class="nz-src-label">Notes <span class="nz-odo nz-odo-n">0</span></div>' + srcHtml + '</div>' : "") +
-              (webHtml ? '<div class="nz-src-group"><div class="nz-src-label">Web <span class="nz-odo nz-odo-w">0</span></div>' + webHtml + '</div>' : "");
-            // Checkmark draw on Copy
-            const copyBtn = pending.querySelector(".nz-copy-btn");
-            if (copyBtn) {
-              copyBtn.onclick = async () => {
-                try {
-                  await navigator.clipboard.writeText(data.answer);
-                  copyBtn.classList.add("nz-copied");
-                  copyBtn.innerHTML = '<svg class="nz-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg><span>Copied</span>';
-                  toast("Answer copied");
-                  setTimeout(() => { copyBtn.classList.remove("nz-copied"); copyBtn.textContent = "Copy"; }, 1800);
-                } catch { toast("Copy failed"); }
-              };
-            }
-            animateOdometer(pending.querySelector(".nz-odo-n"), srcList.length);
-            animateOdometer(pending.querySelector(".nz-odo-w"), webList.length);
+            appendAiBubble(pending, data);
+            chatHistory.push({ role: "user", text: q });
+            chatHistory.push({ role: "assistant", text: data.answer, sources: data.sources || [], webSources: data.webSources || [] });
+            saveHistory();
           } catch (err) {
             pending.style.color = "#ff9b9b";
             pending.textContent = "Error: " + (err.message || err);

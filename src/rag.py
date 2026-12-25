@@ -145,16 +145,29 @@ def search(query: str, k: int = TOP_K) -> list[tuple[float, dict]]:
     return scored[:k]
 
 
-def ask(query: str, k: int = TOP_K) -> tuple[str, list[tuple[float, dict]]]:
-    hits = search(query, k)
+def ask(query: str, k: int = TOP_K, history: list[dict] | None = None) -> tuple[str, list[tuple[float, dict]]]:
+    hist = []
+    for m in (history or [])[-10:]:
+        role = "Assistant" if m.get("role") == "assistant" else "User"
+        text = str(m.get("text") or "").strip()[:800]
+        if text:
+            hist.append((role, text))
+    last_user = next((t for r, t in reversed(hist) if r == "User"), None)
+    search_q = f"{last_user} {query}" if last_user and len(query.split()) <= 8 else query
+    hits = search(search_q, k)
     context = "\n\n---\n\n".join(
         f"[{i}] {c['title']} ({c['file']})\n{c['text']}"
         for i, (_, c) in enumerate(hits, 1)
     )
+    hist_block = (
+        "Conversation so far:\n" + "\n".join(f"{r}: {t}" for r, t in hist) + "\n\n"
+        if hist else ""
+    )
     prompt = (
         "You are a helpful assistant answering questions using ONLY the user's personal notes below.\n"
+        "Use the conversation history to resolve follow-up references (e.g. 'the 2nd one', 'that', 'compare them').\n"
         "Cite matching notes inline as [1], [2], etc. If the notes don't cover the answer, say so clearly.\n\n"
-        f"Notes:\n{context}\n\n"
+        f"{hist_block}Notes:\n{context}\n\n"
         f"Question: {query}\n\n"
         "Answer concisely and specifically:"
     )
