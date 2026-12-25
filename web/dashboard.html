@@ -625,7 +625,7 @@ async function loadFailed() {
     $('failList').innerHTML = items.map((r) =>
       `<div class="fail-item" data-url="${esc(r.url)}">` +
         `<div class="fail-item-main">` +
-          `<a class="fail-url" href="${esc(r.url)}" target="_blank">${esc(r.url)}</a> ` +
+          `<a class="fail-url" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.url)}</a> ` +
           `<span style="color:var(--dim)">[${esc(r.collection)}]</span>` +
           `<div class="fail-err">${esc(stripAnsi(r.error))}</div>` +
         `</div>` +
@@ -778,7 +778,7 @@ $('ragForm').onsubmit = async (e) => {
   } catch (err) {
     ans.textContent = 'Error: ' + err.message;
   }
-  box.scrollTop = box.scrollHeight;
+  box.scrollTo({ top: Math.max(0, ans.offsetTop - box.offsetTop - 8), behavior: 'smooth' });
 };
 
 // Apply Notezz UI & Sync/Deploy

@@ -831,6 +831,20 @@ function logoutButton() {
           };
         }
 
+        // Open external links (Instagram, etc.) in a new tab
+        const markExternalLinks = () => {
+          document.querySelectorAll('a[href^="http://"], a[href^="https://"]').forEach((a) => {
+            try {
+              if (new URL(a.href).origin !== location.origin) {
+                a.setAttribute("target", "_blank");
+                a.setAttribute("rel", "noopener noreferrer");
+              }
+            } catch (_) {}
+          });
+        };
+        markExternalLinks();
+        document.addEventListener("nav", () => setTimeout(markExternalLinks, 40));
+
         // Keep tab title as "Notezz" on home (or "<page> — Notezz" on subpages)
         const syncDocTitle = () => {
           const t = (document.title || "").trim();
@@ -885,7 +899,8 @@ function logoutButton() {
             pending.textContent = "Error: " + (err.message || err);
             toast("Request failed");
           }
-          msgs.scrollTop = msgs.scrollHeight;
+          // Scroll to the START of the AI reply instead of slamming to the bottom
+          msgs.scrollTo({ top: Math.max(0, pending.offsetTop - msgs.offsetTop - 8), behavior: "smooth" });
         };
       })();
     </script>`;
