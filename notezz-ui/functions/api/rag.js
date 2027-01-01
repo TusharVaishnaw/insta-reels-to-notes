@@ -54,6 +54,17 @@ function keywordBoost(terms, chunk) {
   return Math.min(0.12, (hits / (terms.length * 2)) * 0.12);
 }
 
+function fixNotePath(path, title) {
+  let p = String(path || "");
+  // Quartz maps <folder>/<folder>.md -> /<folder>/
+  p = p.replace(/^\/([^/#]+)\/\1(?=$|#)/i, "/$1/");
+  if (!p.includes("#") && title) {
+    const slug = String(title).toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/[\s-]+/g, "-");
+    if (slug) p += `#${slug}`;
+  }
+  return p;
+}
+
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
@@ -272,7 +283,7 @@ export async function onRequestPost(context) {
       title: h.c.title,
       collection: h.c.collection,
       file: h.c.file,
-      path: h.c.path,
+      path: fixNotePath(h.c.path, h.c.title),
       source: h.c.source || "",
       score: Math.round(h.sem * 1000) / 1000,
     })),

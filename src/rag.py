@@ -45,6 +45,11 @@ def _clean_text(raw: str) -> str:
     return txt.strip()
 
 
+def _heading_slug(title: str) -> str:
+    s = re.sub(r"[^a-z0-9\s-]", "", title.lower()).strip()
+    return re.sub(r"[\s-]+", "-", s)
+
+
 def load_chunks() -> list[dict]:
     """Split every notes/<collection>/*.md file into one chunk per '## ' topic section."""
     chunks: list[dict] = []
@@ -53,7 +58,8 @@ def load_chunks() -> list[dict]:
         for md in sorted(cdir.glob("*.md")):
             raw = md.read_text(encoding="utf-8")
             lines = raw.splitlines()
-            slug = f"{coll}/{md.stem}"
+            # Quartz treats <folder>/<folder>.md as the folder index page (/<folder>/)
+            base_path = f"/{coll}/" if md.stem.lower() == coll.lower() else f"/{coll}/{md.stem}"
             cur_title = None
             cur_lines: list[str] = []
 
@@ -68,12 +74,14 @@ def load_chunks() -> list[dict]:
                 cleaned = _clean_text(f"{cur_title}\n\n{body}")
                 if len(cleaned) > 3000:
                     cleaned = cleaned[:3000]
+                anchor = _heading_slug(cur_title)
+                path = f"{base_path}#{anchor}" if anchor else base_path
                 chunks.append({
                     "id": len(chunks),
                     "title": cur_title.strip(),
                     "collection": coll,
                     "file": f"{coll}/{md.name}",
-                    "path": f"/{slug}",
+                    "path": path,
                     "source": ig_url,
                     "text": cleaned,
                 })
