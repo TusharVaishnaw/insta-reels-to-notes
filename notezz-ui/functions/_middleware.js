@@ -490,7 +490,7 @@ function logoutButton() {
     </div>
     <div id="notezz-toasts" aria-live="polite"></div>
     <script>
-      (() => {
+      window.__nzInitRag = () => {
         const topbar = document.getElementById("notezz-topbar");
         const backdrop = document.getElementById("notezz-rag-backdrop");
         const panel = document.getElementById("notezz-rag-panel");
@@ -507,7 +507,8 @@ function logoutButton() {
         const webBadge = document.getElementById("notezz-web-badge");
         const msgs = document.getElementById("notezz-rag-messages");
         const toasts = document.getElementById("notezz-toasts");
-        if (!panel || !toggle || !form || !webBtn) return;
+        if (!panel || !toggle || !form || !webBtn || panel.dataset.nzBound === "1") return;
+        panel.dataset.nzBound = "1";
 
         const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -902,7 +903,19 @@ function logoutButton() {
           // Scroll to the START of the AI reply instead of slamming to the bottom
           msgs.scrollTo({ top: Math.max(0, pending.offsetTop - msgs.offsetTop - 8), behavior: "smooth" });
         };
-      })();
+
+        // Close drawer smoothly when clicking an internal Notezz source link
+        // (chat stays preserved in sessionStorage for when you reopen Ask AI).
+        msgs.onclick = (e) => {
+          const a = e.target && e.target.closest && e.target.closest("a.nz-src-link");
+          if (a && a.getAttribute("target") !== "_blank") setOpen(false);
+        };
+      };
+      window.__nzInitRag();
+      if (!window.__nzNavInitBound) {
+        window.__nzNavInitBound = true;
+        document.addEventListener("nav", () => setTimeout(() => window.__nzInitRag(), 30));
+      }
     </script>`;
 }
 
